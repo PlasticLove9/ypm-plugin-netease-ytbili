@@ -1,7 +1,7 @@
 import { api, fail, id, hasSession, requireAccount, resetSession, verify } from "./client.js";
 import * as model from "./models.js";
 import { t } from "./i18n.js";
-import { isFallbackEnabled, resolveFallbackStream } from "./fallback.js";
+import { hasYtmCookie, isFallbackEnabled, resolveFallbackStream, signInYouTubeMusic, signOutYouTubeMusic } from "./fallback.js";
 
 const PAGE = 50;
 const COMMENT_PAGE = 20;
@@ -924,6 +924,7 @@ export async function stream({ id: value, quality = "high" }) {
           songId,
           title: meta.name,
           artists: meta.artists || [],
+          durationMs: meta.duration || 0,
           quality: selected,
         });
         if (fb) return fb;
@@ -1076,14 +1077,32 @@ export async function comments({ id: value, sort = "new", offset = 0 }) {
 }
 
 export function trackMenu() {
-  return [
+  const items = [
     { id: "heartbeat", title: t("从这里开始心动模式") },
     { id: "open-netease", title: t("在网易云音乐网页打开") },
+    {
+      id: "ytm-signin",
+      title: hasYtmCookie()
+        ? "重新登录 YouTube Music（仅音源）"
+        : "登录 YouTube Music（仅用于获取音源）",
+    },
   ];
+  if (hasYtmCookie()) {
+    items.push({ id: "ytm-signout", title: "退出 YouTube Music 音源登录" });
+  }
+  return items;
 }
 
-export function menuAction({ id: action, track }) {
+export async function menuAction({ id: action, track }) {
   if (action === "heartbeat") return { station: { id: HEARTBEAT, seed: id(track?.id) } };
+  if (action === "ytm-signin") {
+    await signInYouTubeMusic();
+    return {};
+  }
+  if (action === "ytm-signout") {
+    signOutYouTubeMusic();
+    return {};
+  }
   if (action !== "open-netease") fail("unsupported", "未知菜单操作");
   host.openURL(`https://music.163.com/song?id=${id(track.id)}`);
   return {};

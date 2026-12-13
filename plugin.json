@@ -11,8 +11,11 @@
     "network": [
       "interfacepc.music.163.com",
       "music.163.com",
+      "api.bilibili.com",
+      "www.bilibili.com",
       "music.youtube.com",
       "www.youtube.com",
+      "accounts.google.com",
       "*.googlevideo.com",
       "*.bilivideo.com",
       "*.bilivideo.cn",
@@ -88,25 +91,33 @@
       "options": [
         {
           "value": "",
+          "label": "Bilibili 优先，失败切 YouTube（推荐）"
+        },
+        {
+          "value": "yt_first",
           "label": "YouTube 优先，失败切 Bilibili"
-        },
-        {
-          "value": "bili_first",
-          "label": "Bilibili 优先，失败切 YouTube"
-        },
-        {
-          "value": "youtube",
-          "label": "仅使用 YouTube"
         },
         {
           "value": "bilibili",
           "label": "仅使用 Bilibili"
         },
         {
+          "value": "youtube",
+          "label": "仅使用 YouTube"
+        },
+        {
           "value": "off",
           "label": "关闭自动补源"
         }
       ]
+    },
+    {
+      "key": "ytmCookie",
+      "label": "YouTube Music Cookie（仅用于获取音源）",
+      "type": "password",
+      "default": "",
+      "link": "https://music.youtube.com/",
+      "help": "也可在任意歌曲右键菜单点「登录 YouTube Music（仅用于获取音源）」弹窗登录；仅保存在本地用于解析音频流，不同步歌单。"
     },
     {
       "key": "cookiesFromBrowser",
