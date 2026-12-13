@@ -1,8 +1,8 @@
-# NetEase Cloud Music (YouTube / Bilibili Fallback) for YesPlayMusic 3.0+
+# NetEase Cloud Music (YouTube Music / Bilibili Fallback) for YesPlayMusic 3.0+
 
 English · [简体中文](./README.zh-CN.md)
 
-A third-party NetEase Cloud Music source plugin for [YesPlayMusic 3.0+](https://github.com/qier222/YesPlayMusic). It keeps full NetEase QR sign-in and playlist sync, and automatically falls back to **YouTube** or **Bilibili** online audio streams via local `yt-dlp` whenever a track is blocked by **VIP restrictions, 30-second previews, or regional licensing**.
+A third-party NetEase Cloud Music source plugin for [YesPlayMusic 3.0+](https://github.com/qier222/YesPlayMusic). It keeps full NetEase QR sign-in and playlist sync, and automatically falls back to **YouTube Music** or **Bilibili** online audio streams whenever a track is blocked by **VIP restrictions, 30-second previews, or regional licensing**.
 
 > **Pure online streaming** — no audio files are downloaded to your disk, and no third-party relay server is used.
 
@@ -11,12 +11,12 @@ A third-party NetEase Cloud Music source plugin for [YesPlayMusic 3.0+](https://
 ## Features
 
 - **Full NetEase Cloud Music Support**: QR code sign-in via the NetEase Cloud Music mobile app, syncing your playlists, liked songs, saved albums, daily recommendations, Heartbeat mode, Personal FM, Cloud Music, synced lyrics (including word-by-word lyrics & translations), and comments.
-- **Automatic Fallback for VIP / Region-Locked Tracks**:
-  - Playable tracks always stream directly from NetEase Cloud Music first.
-  - When NetEase returns no stream, a 30-second preview, or a regional/VIP restriction, the plugin automatically resolves a full online audio stream from **YouTube** or **Bilibili** using `yt-dlp`.
-  - Displays a brief toast notification on fallback and caches resolved URLs in memory (default 30 minutes) so seeking and replaying don't re-run `yt-dlp`.
-- **Zero Local Downloads**: `yt-dlp` is only used to resolve temporary streaming URLs (`--print` compact output) — nothing is saved to disk.
-- **Configurable Fallback Order**: Choose between `YouTube → Bilibili` (default), `Bilibili → YouTube`, `YouTube only`, `Bilibili only`, or `Off`.
+- **Smart YouTube Music Matching**: Searches YouTube Music and scores candidates by **title + artist + original track duration**, automatically filtering out covers, live versions, remixes, and podcasts to match the right version.
+- **Optional YouTube Music Sign-In (Audio Source Only)**:
+  - Works without signing in when your IP is not bot-checked by Google;
+  - If you encounter `Sign in to confirm you're not a bot`, right-click any track → **Sign in to YouTube Music (Audio Source Only)** to authenticate in an isolated window (or paste a `music.youtube.com` Cookie in settings). Credentials stay local and are used solely to resolve audio streams — no playlist sync or account changes.
+- **Direct Bilibili Fallback (No Login Required)**: Automatically fetches an anonymous `buvid3` session to avoid HTTP 412 rate limits and skips geo-restricted candidates across top search results.
+- **Zero Local Downloads & Fast Caching**: `yt-dlp` only resolves temporary online streaming URLs (`--print` compact output) and caches resolved URLs in memory for 30 minutes.
 
 ---
 
@@ -27,12 +27,10 @@ Play track
   ├── 1. Request official NetEase stream (falls back through quality tiers, skips 30s previews)
   │     └── Available → stream directly from NetEase
   └── 2. Unavailable (VIP / region-locked / no license)
-        └── Fetch title & artist → resolve stream URL locally via yt-dlp (online only)
-              ├── Try YouTube (single-file m4a/webm stream with full seeking)
-              └── Fallback to Bilibili (with required Referer / User-Agent headers)
+        └── Fetch title, artist & duration → resolve online audio stream
+              ├── YouTube Music: smart-scored track search → yt-dlp single-file m4a/webm stream
+              └── Bilibili: direct anonymous API search & DASH audio fallback
 ```
-
-> **Technical note**: For YouTube, the plugin invokes `yt-dlp` with `--no-js-runtimes` and compact `--print` fields to obtain a direct single-file `m4a` stream, avoiding both 403 PO-Token errors on default web/TV clients and short-segment auto-skipping caused by HLS (`.m3u8`) streams.
 
 ---
 
@@ -60,42 +58,44 @@ Install `yt-dlp` and make sure it is available in your system `PATH`:
 ### Step 2: Install the Plugin in YesPlayMusic 3.0+
 
 - **Option A (GitHub URL — Recommended)**:
-  Open YesPlayMusic → **Settings → Plugins → Install Plugin**, and paste this repository URL.
+  Open YesPlayMusic → **Settings → Plugins → Install Plugin**, and paste `https://github.com/PlasticLove9/ypm-plugin-netease-ytbili`.
 - **Option B (Local Folder)**:
   Download and extract this repository → open **Settings → Plugins → Install from Local Folder…**, and select the folder containing `plugin.json`.
 
 ### Step 3: Enable "Allow running local programs" (Required)
 
 1. Go to **Settings → Plugins** in YesPlayMusic.
-2. Click the **`⋯`** menu on the **NetEase Cloud Music (YouTube / Bilibili Fallback)** card.
+2. Click the **`⋯`** menu on the **NetEase Cloud Music (YouTube/Bilibili Fallback)** card.
 3. Enable **Allow running local programs** so the plugin can invoke local `yt-dlp`.
 
 ### Step 4: Switch Source & Sign In
 
 1. Click your avatar in the bottom-left corner and switch the active music source to this plugin.
 2. Click **Sign in** and scan the QR code with the NetEase Cloud Music mobile app to sync your playlists.
+3. *(Optional, if YouTube asks to confirm you're not a bot)* Right-click any track → **Sign in to YouTube Music (Audio Source Only)**, or paste a `music.youtube.com` Cookie in plugin settings.
 
 ---
 
 ## Plugin Settings
 
-Open **Settings → Plugins → NetEase Cloud Music (YouTube / Bilibili Fallback) → Settings**:
+Open **Settings → Plugins → NetEase Cloud Music (YouTube/Bilibili Fallback) → Settings**:
 
 | Setting | Description |
 | --- | --- |
 | **Sound Quality** | Preferred NetEase quality tier (Follow player / Standard / High / Lossless / Hi-Res) |
 | **Hide Lyric Translations** | Show original lyrics only |
-| **Auto Fallback Source** | Default `YouTube first, fallback to Bilibili`; also supports Bilibili first, single source, or Off |
-| **YouTube Browser Cookies (Optional)** | Disabled by default; enable only if YouTube triggers bot checks or you want Premium 256kbps audio |
+| **Auto Fallback Source** | Choose fallback order (`YouTube → Bilibili`, `Bilibili → YouTube`, single source, or `Off`) |
+| **YouTube Music Cookie (Audio Only)** | Optional manual cookie fallback if embedded sign-in is blocked; stored locally only |
+| **YouTube Browser Cookies (Optional)** | Alternative `--cookies-from-browser` option (Chrome / Safari / Edge / Firefox / Brave) |
 
 ---
 
 ## Troubleshooting
 
-- **Prompted to enable local program permission**: Make sure **Allow running local programs** is enabled under the plugin's `⋯` menu, and verify `yt-dlp --version` works in your terminal.
+- **`Sign in to confirm you're not a bot`**: Right-click any track → **Sign in to YouTube Music (Audio Source Only)**, or paste your `music.youtube.com` Cookie in plugin settings.
+- **Prompted to enable local program permission**: Enable **Allow running local programs** under the plugin's `⋯` menu, and verify `yt-dlp --version` works in your terminal.
 - **Diagnostic log**: The last 40 fallback events are logged to `files/fallback.log` inside the plugin data directory:
   - macOS: `~/Library/Application Support/YesPlayMusic/plugin-data/netease-ytbili/files/fallback.log`
-- **YouTube unreachable in your network**: Switch **Auto Fallback Source** to **Bilibili first** or **Bilibili only** in plugin settings.
 
 ---
 
@@ -104,8 +104,8 @@ Open **Settings → Plugins → NetEase Cloud Music (YouTube / Bilibili Fallback
 ```text
 ypm-plugin-netease-ytbili/
 ├── plugin.json             # Plugin manifest, permissions, and settings
-├── index.js                # NetEase source logic & fallback hook
-├── fallback.js             # YouTube / Bilibili fallback resolver (yt-dlp)
+├── index.js                # NetEase source logic, fallback hook & track menu
+├── fallback.js             # YouTube Music smart matching, auth & Bilibili fallback
 ├── client.js               # NetEase API client & session handling
 ├── models.js               # Data model mappers
 ├── i18n.js                 # Localization helper
@@ -119,7 +119,7 @@ ypm-plugin-netease-ytbili/
 
 ## Acknowledgements & Disclaimer
 
-- Core NetEase Cloud Music functionality is based on [`lymzzyh/ypm-plugin-netease`](https://github.com/lymzzyh/ypm-plugin-netease) (MIT License), extended with automatic YouTube / Bilibili fallback streaming.
+- Core NetEase Cloud Music functionality is based on [`lymzzyh/ypm-plugin-netease`](https://github.com/lymzzyh/ypm-plugin-netease) (MIT License), extended with YouTube Music / Bilibili automatic fallback streaming.
 - This is an unofficial third-party plugin and is not affiliated with or endorsed by NetEase, YouTube, Google, Bilibili, or YesPlayMusic.
 - This project does not host, store, or distribute any copyrighted audio or lyrics. It is intended for personal and educational use only; please comply with local laws and platform terms of service.
 
